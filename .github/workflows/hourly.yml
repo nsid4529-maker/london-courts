@@ -3,7 +3,7 @@ name: Hourly free slots
 on:
   schedule:
     # Not on the hour, when GitHub is busiest.
-    - cron: "23 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
