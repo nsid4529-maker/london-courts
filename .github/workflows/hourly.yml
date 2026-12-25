@@ -1,0 +1,39 @@
+name: Hourly free slots
+
+on:
+  schedule:
+    # Not on the hour, when GitHub is busiest.
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: slots
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Get the last run's files
+        run: |
+          if git fetch --depth 1 origin data; then git worktree add out FETCH_HEAD; else mkdir out; fi
+      - name: Read what changed
+        run: python3 build.py out
+      - name: Publish
+        # The data branch holds one commit that is replaced each time, so the repository doesn't grow.
+        run: |
+          mkdir publish
+          cp out/slots.json out/state.json.gz publish/
+          touch publish/.nojekyll
+          cd publish
+          git init -q -b data
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Update free slots"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
